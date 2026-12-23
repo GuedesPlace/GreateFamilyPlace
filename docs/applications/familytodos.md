@@ -45,7 +45,7 @@ FamilyTodos ermöglicht Familienmitgliedern:
 ## Bestätigter Umfang
 
 - Jeder Task gehört genau einem Container.
-- Jeder Mitgliedschaft wird ein persönlicher Container erstellt.
+- Für jedes Familienmitglied wird ein persönlicher Container erstellt.
 - Gemeinsame Container können berechtigt erstellt und verwaltet werden.
 - Aufgaben können mehrere Assignees haben.
 - Containerberechtigungen gelten unabhängig.
@@ -76,7 +76,7 @@ flowchart LR
 
 **Bestätigt:**
 
-- FamilyTodos nutzt Azure Functions im Tenant-Resource-Context.
+- FamilyTodos nutzt Azure Functions im Tenant-Ressourcenkontext.
 - FamilyTodos besitzt eine eigene Azure Table im Tenant Storage Account.
 - Anhänge werden im tenantbezogenen Azure Blob Storage geführt.
 - Das React-Frontend erhält keine permanenten Storage-Zugriffsschlüssel.
