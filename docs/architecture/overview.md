@@ -152,9 +152,9 @@ dedizierte Tenant-Resource-Group vorgesehen.
 
 ```mermaid
 flowchart LR
-    W[React Frontend] -->|HTTPS und OIDC| G[Platform Gateway]
-    G --> CP[GreatFamilyPlace Control Plane]
-    G --> AF[Tenant Azure Functions]
+    W[React Frontend auf Azure Static Website] -->|HTTPS und OIDC| G[Platform Gateway als Azure Function]
+    G --> CP[GreatFamilyPlace Control Plane Azure Functions]
+    G --> AF[Tenant Application Azure Functions]
 
     CP --> CPD[Control-Plane-Storage oder Metadata]
     CP --> DNS[DNS und Subdomain-Verwaltung]
@@ -305,7 +305,6 @@ kontrollierte APIs mit ausdrücklich freigegebenen Berechtigungen.
 
 **Offen:**
 
-- Zentraler API-Gateway- oder zugriffsorientierte Azure-API-Vertriebsmodell
 - Umfang der zukünftigen SDK-, Manifest- und Marketplace-Unterstützung
 - Integrationsform für Drittanbieter-Workloads
 

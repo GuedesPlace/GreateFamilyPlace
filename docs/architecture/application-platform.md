@@ -43,9 +43,10 @@ identische Tabellenstrukturen zu verwenden.
 
 ```mermaid
 flowchart LR
-    UI[React Frontend] --> GW[Platform Gateway]
-    GW --> CORE[GreatFamilyPlace Core]
-    GW --> APPS[Family Applications]
+    UI[React Client] -->|HTTPS und OIDC| SW[Azure Static Website]
+    SW --> GW[Platform Gateway als Azure Functions]
+    GW --> CORE[GreatFamilyPlace Core Azure Functions]
+    GW --> APPS[Family Application Azure Functions]
 
     CORE --> REG[Application Registry]
     CORE --> AUTH[Identity und Authorization]
@@ -53,8 +54,8 @@ flowchart LR
     CORE --> AUDIT[Audit Service]
 
     APPS --> FC[Family Profiles/Groups/Feed/Chat/Calendar/Events/Albums/Todos]
-    FC --> T[(Tenant App Tables)]
-    FC --> B[Media Blob]
+    FC --> T[(Tenant Azure Tables)]
+    FC --> B[Azure Blob Media Storage]
 
     APPS --> API[Versionierte Platform-APIs]
     API --> EVENT[Event Queue/Service Bus]
@@ -62,6 +63,38 @@ flowchart LR
     EXT[Zukünftige externe App] -. genehmigte API .-> GW
     EXT -. explizite Grants .-> AUTH
 ```
+
+## Platform Gateway
+
+**Bestätigt für das MVP:**
+
+- Das React-Frontend wird als statische Website auf Azure Storage gehostet.
+- Der Browser kommuniziert über HTTPS mit Azure Functions.
+- Das Platform Gateway wird als Azure-Functions-basierter HTTP-Zugriffspunkt
+  implementiert.
+- Das Gateway erzeugt keinen eigenständigen persistenten Datenbestand.
+- Das Gateway validiert Authentication, Tenant-Kontext, Mitgliedschaft,
+  Autorisierung und API-Route.
+- Das Gateway routet Aufrufe zu den zuständigen Core- oder
+  Tenant-Azure-Functions.
+- Das Gateway kann in jeder Tenant-Subscription bereitgestellt werden.
+- Azure Tables und Azure Blob Storage bilden die Daten- und Medienbasis der
+  aufgerufenen Applications.
+
+**Vorgeschlagen:**
+
+- Eine schlanke HTTP-Function bildet den primären Einstiegspunkt.
+- Das Routing erfolgt über versionierte API-Pfade statt über separate
+  Benutzer-Hostnames.
+- CORS wird tenant- und originbezogen restriktiv konfiguriert.
+- Tenant-Subdomain und URL-Kontext werden nicht als alleinige
+  Berechtigungsquelle verwendet.
+- Managed Identity wird für Function-to-Storage-Zugriffe verwendet.
+- Das Gateway enthält keine fachlichen Geschäftsregeln.
+
+Das Gateway darf nicht mit einem externen API-Management-Dienst oder Azure
+APIM verwechselt werden. APIM kann später ergänzt werden, ist für das MVP aber
+nicht erforderlich.
 
 ## Application-Klassen
 
@@ -403,15 +436,14 @@ Berechtigungsprüfung, Telemetrie und Rate Limits.
 
 ## Offene Entscheidungen
 
-1. Azure-Technologie für das Platform Gateway.
-2. Queue Storage oder Service Bus als Standard-Transport.
-3. Detailliertes Format des Application Manifest.
-4. Tenant-Schema für App-Installationen.
-5. Genaue Regeln für Versionierung und Breaking Changes.
-6. Consent- und Rollout-Prozess für neue Scopes.
-7. Zeitpunkt und technische Form des Developer Portals.
-8. Ausführung externer Apps als Remote API, Service oder spätere Sandbox.
-9. Rate-Limit- und Kostenmodell für Drittanbieter-APIs.
+1. Queue Storage oder Service Bus als Standard-Transport.
+2. Detailliertes Format des Application Manifest.
+3. Tenant-Schema für App-Installationen.
+4. Genaue Regeln für Versionierung und Breaking Changes.
+5. Consent- und Rollout-Prozess für neue Scopes.
+6. Zeitpunkt und technische Form des Developer Portals.
+7. Ausführung externer Apps als Remote API, Service oder spätere Sandbox.
+8. Rate-Limit- und Kostenmodell für Drittanbieter-APIs.
 
 ## Abgrenzung
 
