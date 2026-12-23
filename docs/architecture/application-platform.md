@@ -56,7 +56,7 @@ flowchart LR
     FC --> T[(Tenant App Tables)]
     FC --> B[Media Blob]
 
-    APPS --> API[Versionierte Platform APIs]
+    APPS --> API[Versionierte Platform-APIs]
     API --> EVENT[Event Queue/Service Bus]
 
     EXT[Zukünftige externe App] -. genehmigte API .-> GW
@@ -304,7 +304,7 @@ Nicht erlaubt:
 - internes Aufrufen privater Functions
 - Kopplung an interne Entitätsmodelle anderer Apps
 - Weitergabe von Tenant-Tokens zwischen Apps ohne kontrollierte Delegation
-- Besitzung oder Ausgabe fremder App-Berechtigungen
+- Übernahme oder Ausgabe fremder App-Berechtigungen
 
 ## UI-Integration
 
@@ -358,7 +358,7 @@ tenantbezogene Zustimmung.
 **Vorgeschlagen:**
 
 - Externe Anwendungen nutzen OAuth/OIDC-basierte App-Identitäten.
-- Zugriffe erfolgen ausschließlich über Versionierte Platform APIs.
+- Zugriffe erfolgen ausschließlich über versionierte Platform APIs.
 - Tenant-Administratoren bestätigen die installierten Scopes.
 - App-Tokens sind von Member-Tokens zu trennen.
 - Tokens werden auf Tenant, App, Scope und Zeit begrenzt.
