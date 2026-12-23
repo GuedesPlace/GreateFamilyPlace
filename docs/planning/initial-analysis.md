@@ -33,10 +33,11 @@ Die Anforderungen werden mit folgenden Statusangaben gekennzeichnet:
 
 ### 1.2 Identität, Mitgliedschaft und Zugriff
 
-- **Bestätigt:** Eine Person besitzt eine authentifizierte globale Identität;
-  Mitgliedschaft und Berechtigungen werden jedoch je Tenant separat verwaltet.
-- **Bestätigt:** Mehrere Mitgliedschaften derselben Identität müssen technisch
-  möglich sein, ohne Profildaten automatisch zwischen Tenants zu teilen.
+- **Bestätigt:** Nur Family Owner und Tenant-Administratoren besitzen einen
+  zentralen/globalen Account für die Administration ihres Family Tenants.
+- **Bestätigt:** Familienmitglieder besitzen tenant-lokale Accounts innerhalb
+  des jeweiligen Family Tenants. Eine Person kann dadurch mehrere separate
+  Accounts über verschiedene Tenants hinweg haben.
 - **Bestätigt:** Mitgliedschaftstypen umfassen Kernfamilie, erweiterte Familie,
   Gäste, Kinder und Tenant-Administratoren. Familien können nicht auf eine
   traditionelle Struktur reduziert werden.
@@ -77,8 +78,8 @@ Fehlermeldungen fernhalten.
    Tenant aufgelöst werden.
 2. **Datenisolation:** Applikations- und Datenbankzugriff dürfen niemals nur auf
    dem Client oder einer Subdomain beruhen.
-3. **Identitätsgrenzen:** Eine globale Identität darf keine globale Autorisierung
-   erzeugen.
+3. **Identitätsgrenzen:** Zentrale Owner/Admin-Identitäten und tenant-lokale
+   Member-Identitäten dürfen keine tenantübergreifende Autorisierung erzeugen.
 4. **Berechtigungsmodell:** Plattformrollen, Containerrollen und Anwendungsrollen
    müssen kombinierbar und auditierbar sein.
 5. **Medien:** Blob-Namen, Zugriffs-URLs und Verschlüsselungsschlüssel benötigen
