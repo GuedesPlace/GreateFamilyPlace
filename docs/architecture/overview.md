@@ -379,8 +379,8 @@ Finanzinformationen.
 | Zu starke Storage-Nutzung | Kosten- und Leistungsprobleme | Partitionierung, Lifecycle, Monitoring und regelmäßige Datenklassifizierung |
 | Denormalisierte Azure Tables | Inkorrekte oder veraltete Duplikate | Idempotente Schreiber, Versionierung und konsistente Update-Prozesse |
 | Kein direkter Relational-Constraint-Schutz | Ungültige Zustände | Serverseitige invariantenprüfungen und Transaktions-/Kompensationslogik |
-| Drittanbieter-Erweiterung | Unkontrollierte Datenzugriffe | Versionierte APIs, expilzite Berechtigungen, kein direkter Storage-Zugriff |
-| Fehlerhaftes Backup oder Export | Datenverlust beziehungsweise Compliance-Verstoß | Tenantbezogene Restore-Tests, Exporttests und dokumentierte Löschwarheiten |
+| Drittanbieter-Erweiterung | Unkontrollierte Datenzugriffe | Versionierte APIs, explizite Berechtigungen, kein direkter Storage-Zugriff |
+| Fehlerhaftes Backup oder Export | Datenverlust beziehungsweise Compliance-Verstoß | Tenantbezogene Restore-Tests, Exporttests und dokumentierte Löschfristen |
 
 ## Dokumentationsbezug
 
