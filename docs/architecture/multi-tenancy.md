@@ -94,6 +94,23 @@ Die Architektur muss folgende Ziele erfüllen:
 - Subdomain ist keine ausreichende Sicherheitsgrenze.
 - Serverseitige Autorisierung ist verpflichtend.
 - Cross-Tenant-Zugriffe sind grundsätzlich unzulässig.
+- Für das MVP wird je Family Tenant ein eigenes Azure-AD-B2C-/Entra-B2C-Directory
+  verwendet.
+- Nur Family Owner und Tenant-Administratoren erhalten einen zentralen/globalen
+  Account zur Administration ihres Family Tenants.
+- Familienmitglieder erhalten tenantlokale Accounts in ihrem jeweiligen
+  Directory.
+
+**Vorgeschlagen:**
+
+- Die zentrale Identität für Owner und Tenant-Administratoren wird in einem
+  separaten administrativen Directory beziehungsweise über einen separaten
+  Identity-Tenant verwaltet.
+- Das tenantlokale Directory enthält keine globalen Berechtigungen außerhalb
+  des Family Tenants.
+- Die Zuordnung von Member-Accounts zu einer natürlichen Person erfolgt
+  bewusst und wird nicht implizit über Profilfelder oder E-Mail-Adressen
+  abgeleitet.
 
 **Vorgeschlagen:**
 
@@ -248,6 +265,23 @@ Azure Tables bieten kein klassisches relationales Migrationsmodell. Daher:
   - Storage-Wachstum
   - Kostenentwicklung
 
+## Identity- und Directory-Grenzen
+
+**Bestätigt für das MVP:**
+
+- Variante **Azure AD B2C / Entra-B2C Directory je Tenant**.
+- Kein gemeinsames Directory als primäres Member-Identity-Modell für MVP.
+- Jedes Tenant-Directory wird mit Tenant-Lifecycle, DNS und App-Konfiguration
+  provisioniert.
+
+**Betriebliche offene Punkte:**
+
+- Aktuelle Azure-Quota und Kosten je Subscription/Directory.
+- Maximal unterstützte Anzahl tenantlokaler Directories pro Subscription.
+- Automatisierte Zuordnung einer Directory-Instanz zu einer Tenant-Subscription
+  oder zu einer gemeinsamen Verwaltungsebene.
+- Provisionierungs-, Sperr-, Wiederherstellungs- und Löschprozess je Directory.
+
 ## Risiken und Gegenmaßnahmen
 
 | Risiko | Auswirkung | Gegenmaßnahme |
@@ -261,7 +295,7 @@ Azure Tables bieten kein klassisches relationales Migrationsmodell. Daher:
 
 ## Offene Entscheidungen
 
-1. Endgültiges Identity-Modell pro Tenant (B2C/Entra-Variante und Limits).
+1. Azure-Quoten, Kosten und Directory-Grenzen je Tenant-Subscription.
 2. Finales Namensschema für Tabellen und Ressourcen.
 3. RPO/RTO-Ziele je Datenklasse.
 4. Restore-Automatisierung und Testfrequenz.

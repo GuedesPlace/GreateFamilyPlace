@@ -38,6 +38,8 @@ Die Anforderungen werden mit folgenden Statusangaben gekennzeichnet:
 - **Bestätigt:** Familienmitglieder besitzen tenant-lokale Accounts innerhalb
   des jeweiligen Family Tenants. Eine Person kann dadurch mehrere separate
   Accounts über verschiedene Tenants hinweg haben.
+- **Bestätigt:** Für das MVP wird je Family Tenant ein eigenes
+  Azure-AD-B2C-/Entra-B2C-Directory verwendet.
 - **Bestätigt:** Mitgliedschaftstypen umfassen Kernfamilie, erweiterte Familie,
   Gäste, Kinder und Tenant-Administratoren. Familien können nicht auf eine
   traditionelle Struktur reduziert werden.
@@ -215,8 +217,9 @@ entstehen dadurch nicht automatisch.
 1. **Tenant-Storage-Topologie:** Wann reicht ein Storage-Account pro Tenant aus
    und ab welcher Größe oder Compliance-Stufe wird eine weitere physische
    Aufteilung innerhalb des Tenants erforderlich?
-2. **Identity Provider:** Welche Managed-Lösung wird für OIDC, MFA,
-   Passkeys/Wiederherstellung, Kinderkonten und multi-tenant Memberships gewählt?
+2. **Identity-Directory-Betrieb:** Wie werden Azure-AD-B2C-/Entra-B2C-Quoten,
+   Kosten, MFA, Passkeys, Wiederherstellung und die Löschung tenantlokaler
+   Directories in jeder Tenant-Subscription kontrolliert?
 3. **Berechtigungsmodell:** Bleiben Plattformrollen, App-Rollen und Resource
    Grants im gemeinsamen Core, und welches Standardformat wird für Policies
    festgelegt?

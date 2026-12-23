@@ -183,6 +183,8 @@ flowchart LR
 - Nur Family Owner und Tenant-Administratoren erhalten einen zentralen/globalen
   Account zur Administration des Family Tenants.
 - Familienmitglieder erhalten Accounts in ihrem jeweiligen Tenant.
+- Für das MVP wird je Family Tenant ein eigenes Azure-AD-B2C-/Entra-B2C-Directory
+  verwendet.
 - Eine Person kann deshalb mehrere tenantlokale Accounts besitzen.
 - Ein Account in einem Tenant darf keine Berechtigung in einem anderen Tenant
   ableiten.
@@ -193,7 +195,7 @@ flowchart LR
 
 - Owner/Admin-Identitäten werden über einen zentralen, administrierten Identity
   Provider verwaltet.
-- Tenantlokale Mitglieder werden innerhalb des zugehörigen B2C-/Entra-Directory
+- Tenantlokale Mitglieder werden innerhalb des zugehörigen Azure-AD-B2C-/Entra-B2C-Directory
   verwaltet.
 - Der tenantlokale Zugriff wird mit OIDC und kurzlebigen Access Tokens geprüft.
 - Der Tenant-Kontext wird aus der vertrauenswürdigen Session und dem
@@ -201,7 +203,7 @@ flowchart LR
 
 **Offen:**
 
-- Wahl des konkreten Identity Providers je Tenant
+- Azure-Quoten, Kosten und Directory-Grenzen je Tenant-Subscription
 - Verknüpfung einer realen Person mit mehreren tenantlokalen Accounts
 - Umfang von MFA und Passkeys für Mitglieder
 - Mindestalter, Einwilligung und Vertretungsmodell für Minderjährige

@@ -28,6 +28,8 @@ produktiver Anwendungscode erstellt.
 - Die erste Architektur bleibt als modularer Monolith bewusst einfacher als
   eine Microservice-Landschaft.
 - Für Core-Funktionen werden Azure Functions und Azure Tables verwendet.
+- Für das MVP wird je Family Tenant ein eigenes Azure-AD-B2C-/Entra-B2C-Directory
+  verwendet.
 - Docker und Kubernetes werden für die Zielarchitektur nicht eingesetzt.
 
 ## Geplante Applikationen
