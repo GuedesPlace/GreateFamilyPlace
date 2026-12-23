@@ -27,6 +27,8 @@ produktiver Anwendungscode erstellt.
   explizite Plattformverträge.
 - Die erste Architektur bleibt als modularer Monolith bewusst einfacher als
   eine Microservice-Landschaft.
+- Für Core-Funktionen werden Azure Functions und Azure Tables verwendet.
+- Docker und Kubernetes werden für die Zielarchitektur nicht eingesetzt.
 
 ## Geplante Applikationen
 
@@ -39,6 +41,27 @@ FamilyEvents, FamilyAlbums und FamilyTodos.
 
 FamilyTree, FamilyMemories, FamilyChronicle, FamilyDocuments, FamilyRecipes,
 FamilyHelp, FamilyFinances, FamilyArchive und FamilyPolls.
+
+## Bestätigte Azure-Zielstruktur (Storage/Functions)
+
+```text
+Tenant-Subscription
+└── Tenant-ResourceGroup
+    ├── Tenant-StorageAccount
+    │   ├── FamilyProfiles
+    │   ├── FamilyGroups
+    │   ├── FamilyFeed
+    │   ├── FamilyChat
+    │   ├── FamilyCalendar
+    │   ├── FamilyEvents
+    │   ├── FamilyAlbums
+    │   └── FamilyTodos
+    └── Media-Blob-Container
+```
+
+Diese Struktur gilt für die Core-Anwendungen mit Azure Tables und Azure
+Functions. Für zukünftige Applikationen außerhalb des Core wird pro Tenant eine
+zusätzliche, dedizierte Resource Group vorgesehen.
 
 ## Dokumentation
 

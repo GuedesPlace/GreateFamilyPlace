@@ -24,10 +24,12 @@ Die Anforderungen werden mit folgenden Statusangaben gekennzeichnet:
 | Bestätigt | Private, familienzentrierte Multi-Tenant-SaaS-Plattform mit Kommunikation, Organisation, gemeinsamer Zusammenarbeit und Familienarchivierung. |
 | Bestätigt | Familien sind Tenants mit eigener Konfiguration, Mitgliedschaft, Berechtigungen, Anwendungen, Daten, Medien und Branding. |
 | Bestätigt | Strikte Isolation der Tenant-Daten und keine Übertragung persönlicher Informationen zwischen Tenants ohne ausdrückliche fachliche Grundlage. |
+| Bestätigt | Core-Workloads werden als Azure Functions umgesetzt; Core-Datenhaltung erfolgt über Azure Tables plus Media-Blob-Container in tenantbezogenen Azure-Storage-Ressourcen. |
 | Bestätigt | Die erste Version enthält FamilyProfiles, FamilyGroups, FamilyFeed, FamilyChat, FamilyCalendar, FamilyEvents, FamilyAlbums und FamilyTodos. |
 | Bestätigt | Die Plattform muss die spätere Erweiterung um weitere eigene und externe Anwendungen unterstützen, ohne diesen Anwendungen direkten Datenbankzugriff zu erlauben. |
 | Bestätigt | Responsive, mobile-first und barrierearme Weboberfläche mit konsistenter Navigation; eine PWA-Eignung ist zu bewerten. |
 | Bestätigt | Schweizer Datenschutzrecht und potenziell die DSGVO sind bei der Verarbeitung zu berücksichtigen; eine rechtliche Prüfung bleibt erforderlich. |
+| Bestätigt | Docker und Kubernetes werden für die Zielarchitektur ausgeschlossen. |
 
 ### 1.2 Identität, Mitgliedschaft und Zugriff
 
@@ -81,8 +83,9 @@ Fehlermeldungen fernhalten.
    müssen kombinierbar und auditierbar sein.
 5. **Medien:** Blob-Namen, Zugriffs-URLs und Verschlüsselungsschlüssel benötigen
    explizite Tenant-Bindung.
-6. **Schema-Betrieb:** Separate Datenbanken pro Tenant vervielfachen Migrationen,
-   Monitoring und Wiederherstellungsplanung.
+6. **Table-Betrieb:** Viele tabellenspezifische Schemas pro Tenant benötigen
+   strikte Namenskonventionen, Provisionierungsautomatisierung und
+   Konsistenzprüfungen.
 7. **Löschen und Export:** Anwendungsdaten, Auditdaten, Backups, Blob-Objekte und
    Benachrichtigungssysteme benötigen abgestimmte Lebenszyklen.
 8. **Erweiterungsplattform:** Zu frühe Auslegung für beliebigen Drittcode erhöht
@@ -96,30 +99,36 @@ Fehlermeldungen fernhalten.
 
 ### 2.1 Zielbild
 
-**Vorschlag:** GreatFamilyPlace startet als modularer Monolith mit getrennten,
-internen Fachmodulen, einer gemeinsamen Plattformlaufzeit und kontrollierten
-API- sowie Event-Verträgen. Pro Familie wird grundsätzlich eine eigene
-PostgreSQL-Datenbank verwendet. Eine kleine Core-/Control-Plane-Datenbank hält
-nur plattformweite Metadaten, Tenant-Routing und Provisionierungszustände.
-Operative Arbeitslasten wie E-Mail, Push, Medienverarbeitung und wiederkehrende
-Aufgaben laufen über Background Jobs.
+**Bestätigt:** GreatFamilyPlace nutzt für Core-Workloads Azure Functions und
+Azure Storage. Pro Familie wird eine eigene Tenant-Subscription mit
+tenantbezogener Resource Group vorgesehen. Innerhalb dieser Resource Group
+werden ein Tenant-Storage-Account mit applikationsspezifischen Azure Tables
+sowie ein Media-Blob-Container betrieben.
+
+**Vorschlag:** Eine zentrale Control Plane verwaltet Tenant-Onboarding,
+Subdomains, Provisionierungszustand, App-Aktivierung und Audit-Protokollierung.
+Operative Arbeitslasten wie E-Mail, Erinnerungen, Medienverarbeitung und
+wiederkehrende Aufgaben laufen über serverlose Background-Flows.
 
 ```mermaid
 flowchart LR
-    U[Web und PWA] -->|HTTPS, OIDC| E[Web Entry Point]
-    E --> G[Platform Gateway]
-    G --> A[GreatFamilyPlace Core]
-    G --> M[Application Modules]
+    U[Web und PWA] -->|HTTPS, OIDC| G[Platform Gateway]
+    G --> C[GreatFamilyPlace Core Control Plane]
+    G --> F[Azure Functions pro Tenant]
 
-    A --> C[(Control Plane Database)]
-    A --> R[(Redis / Job Queue)]
-    M --> T[(Tenant Database je Familie)]
-    M --> O[(Tenant-isolierter Object Storage)]
-    A --> I[Managed Identity Provider]
+    C --> I[Managed Identity Provider]
+    C --> D[DNS und Tenant-Provisionierung]
 
-    R --> W[Background Workers]
-    W --> T
-    W --> O
+    F --> SA[Tenant Storage Account]
+    SA --> TP[FamilyProfiles Table]
+    SA --> TG[FamilyGroups Table]
+    SA --> TF[FamilyFeed Table]
+    SA --> TC[FamilyChat Table]
+    SA --> TCA[FamilyCalendar Table]
+    SA --> TE[FamilyEvents Table]
+    SA --> TAL[FamilyAlbums Table]
+    SA --> TT[FamilyTodos Table]
+    SA --> MB[Media Blob Container]
 
     X[Zukünftige externe Anwendungen] -. kontrollierte APIs .-> G
 ```
@@ -137,28 +146,34 @@ flowchart LR
 
 ### 2.3 Multi-Tenancy
 
-**Bestätigt als bevorzugte Ausgangsrichtung:** gemeinsame Infrastruktur mit
-separater Datenbank pro Familien-Tenant.
+**Bestätigt:** Die Tenant-Bereitstellung erfolgt mit folgender Struktur:
 
-| Strategie | Vorteile | Nachteile | Bewertung |
-| --- | --- | --- | --- |
-| Gemeinsame Datenbank mit `tenant_id` | Günstig, einfache Migrationen und Betriebswerkzeuge | Cross-Tenant-Risiko bei jeder Query; fehlerhafte RLS/Filterung wirkt weit | Nicht für den Start mit sensiblen Familieninformationen bevorzugt |
-| Separate Datenbank pro Tenant | Starke logische Isolation, einfacherer Tenant-Export und gezielte Wiederherstellung | Mehr Migrationen, Verbindungen, Monitoring und Kapazitätsplanung | Bevorzugte Ausgangslösung |
-| Hybrid | Kleine Tenants können konsolidiert, große oder besonders sensible isoliert werden | Höhere Routing- und Betriebs-Komplexität, mehrere Betriebsmodelle | Spätere Optimierung, nicht im MVP |
+```text
+Tenant-Subscription
+└── Tenant-ResourceGroup
+    ├── Tenant-StorageAccount
+    │   ├── FamilyProfiles
+    │   ├── FamilyGroups
+    │   ├── FamilyFeed
+    │   ├── FamilyChat
+    │   ├── FamilyCalendar
+    │   ├── FamilyEvents
+    │   ├── FamilyAlbums
+    │   └── FamilyTodos
+    └── Media-Blob-Container
+```
 
-Separate Datenbanken sind keine vollständige Sicherheitsgarantie. Zusätzliche
-Kontrollen sind erlaubt: Ein Tenant Resolver ermittelt den Tenant ausschließlich
-aus vertrauenswürdigen Host-, Session- und Routingdaten; Datenbankverbindungen
-werden mit den minimal erforderlichen Rechten aufgebaut; alle Requests und Jobs
-führen den Tenant-Kontext mit; Quersystem-Zugriffe werden getestet und
-protokolliert.
+Diese Struktur gilt für Storage, Azure Tables und Azure Functions der
+Core-Anwendungen.
 
-**Vorschlag:** Je Tenant wird zunächst eine PostgreSQL-Datenbank mit eigener
-Credential beziehungsweise Datenbankrolle provisioniert. Bei struktureller
-Tenant-Aggregation wird die Verzeichnisgrenze nicht aufgehoben: Tenant-Metadaten
-bleiben in der Control Plane, Fach- und Auditinhalte in der Tenant-Datenbank.
-Physische Datenbankinstanzen dürfen später nach Skalierungsbedarf konsolidiert
-werden, sofern Isolation, Backup und Wiederherstellung verifizierbar bleiben.
+**Bestätigt für die Zukunftsarchitektur:** Für Applikationen außerhalb des Core
+wird pro Tenant eine dedizierte zusätzliche Resource Group vorgesehen.
+
+**Vorschlag für Sicherheitsgrenzen:** Ein Tenant Resolver ermittelt den Tenant
+ausschließlich aus vertrauenswürdigen Host-, Session- und Routingdaten.
+Functions dürfen Tabellenzugriffe nur mit expliziter Tenant- und
+Anwendungsbindung ausführen. Direkter Clientzugriff auf Tabellen bleibt
+ausgeschlossen.
 
 ### 2.4 API-first und Events
 
@@ -196,9 +211,9 @@ entstehen dadurch nicht automatisch.
 
 ## 3. Zehn wichtigste offene Architekturentscheidungen
 
-1. **Tenant-Datenbanktopologie:** Welche Provider- und Instanzstrategie ermöglicht
-   zu vertretbaren Kosten pro-Tenant-Datenbanken, und ab welcher Tenant-Größe
-   werden dedizierte Instanzen erforderlich?
+1. **Tenant-Storage-Topologie:** Wann reicht ein Storage-Account pro Tenant aus
+   und ab welcher Größe oder Compliance-Stufe wird eine weitere physische
+   Aufteilung innerhalb des Tenants erforderlich?
 2. **Identity Provider:** Welche Managed-Lösung wird für OIDC, MFA,
    Passkeys/Wiederherstellung, Kinderkonten und multi-tenant Memberships gewählt?
 3. **Berechtigungsmodell:** Bleiben Plattformrollen, App-Rollen und Resource
@@ -217,7 +232,7 @@ entstehen dadurch nicht automatisch.
    Wahl zwischen Managed WebSockets, SignalR-/Hub-Infrastruktur oder späterer
    Messaging-Spezialisierung?
 9. **Speicher- und Schlüsselstrategie:** Welche Tenant-Trennung und
-   Schlüsselrotation gelten für Object Storage, Datenbank- und Backup-
+   Schlüsselrotation gelten für Azure Tables, Blob Storage und Backup-
    Verschlüsselung?
 10. **MVP-Betriebsziele:** Welche Verfügbarkeits-, Recovery-, Support-,
     Skalierungs- und Budgetziele müssen die Architektur nachweislich erfüllen?
@@ -229,28 +244,28 @@ entstehen dadurch nicht automatisch.
 | Bereich | Kandidaten | Vorteil | Nachteil | Empfehlung |
 | --- | --- | --- | --- | --- |
 | Frontend | React + TypeScript; Next.js | Breites Ökosystem, gute Test- und PWA-Werkzeuge, SSR/Frontend-Schutz | Next.js ergänzt Build-, Rendering- und Hosting-Komplexität | Next.js mit TypeScript als UI-Laufzeit; PWA nach MVP-Validierung |
-| Backend | ASP.NET Core; Node.js; NestJS | ASP.NET: ausgereifte Typisierung, Sicherheit, Performance und Background Hosting. NestJS/Node: einheitliche TypeScript-Sprache | ASP.NET erfordert C#-Know-how; NestJS benötigt zusätzliche Framework-Disziplin | ASP.NET Core als modularer Monolith mit klaren internen Modulgrenzen |
-| Datenbank | PostgreSQL; Managed SQL Server | PostgreSQL: RLS, JSONB, breite Cloud-Verfügbarkeit, Migrationseignung. SQL Server: starkes .NET-Ökosystem | SQL Server kann bei Scale und Datenbanktrennung teurer sein | Managed PostgreSQL |
+| Backend | Azure Functions; ASP.NET Core; NestJS | Azure Functions: serverless Betrieb, gute Azure-Integration, passt zu Tenant-Ressourcengruppen. ASP.NET/NestJS eignen sich für Control-Plane-Dienste | Functions erfordern klare Event- und Zustandsgrenzen; Cold-Start- und Observability-Disziplin nötig | Azure Functions für Core-Anwendungslogik plus schlanke Control Plane |
+| Datenhaltung | Azure Tables; PostgreSQL; Azure SQL | Azure Tables: kosteneffizient, elastisch, tabellenweise pro App isolierbar | Kein Join-/Constraint-Modell; höhere Verantwortung im Anwendungsdesign | Azure Tables als bestätigte Core-Datenhaltung |
 | Identität | Managed OIDC/OAuth 2.0 Provider; eigenes Identity-System | OIDC reduziert Passwort-, MFA- und Recovery-Risiken; eigenes System maximiert Kontrolle | Anbieterbindung beziehungsweise erheblicher Betriebs- und Compliance-Aufwand | Managed Provider mit OIDC, MFA und Passkey-Unterstützung |
-| Laufzeit | Container; serverless; klassische VMs | Container sind portabel und für Web + Worker geeignet; serverless reduziert kleinen Betrieb | Kubernetes ist früh überdimensioniert; Serverless kann Tenant-Jobs und Datenzugriff erschweren | Docker auf einer verwalteten Container-Plattform; Kubernetes erst bei Bedarf |
-| Daten/Jobs | Redis; relationale Outbox/Job-Queue; Object Storage | Redis beschleunigt Cache und Jobs; Object Storage passt zu Medien; eine DB-Outbox sichert Events | Redis ist kein dauerhafter Datenspeicher und vergrößert Betriebsfläche | Object Storage; Redis nur mit klar definiertem Fachnutzen; persistente Outbox |
+| Laufzeit | Serverless; klassische VMs | Serverless reduziert Betriebsaufwand und passt zum Tenant-Modell | Höhere Anforderungen an Idempotenz, Retry-Strategien und Quotenmanagement | Serverless ohne Docker/Kubernetes |
+| Daten/Jobs | Queue Storage/Service Bus; Redis; Object Storage | Queue-gestützte Verarbeitung passt zu Functions und entkoppelten Prozessen | Queue-Design braucht robuste Fehler- und Duplikatbehandlung | Queue-basierte Background-Verarbeitung plus Blob Storage |
 
 ### 4.2 Empfohlener Ausgangs-Stack
 
 **Vorschlag, nicht beschlossene Entscheidung:**
 
 - Frontend: **Next.js, React und TypeScript**
-- Backend: **ASP.NET Core, C# und ein modularer Monolith**
+- Backend: **Azure Functions** für Core-Anwendungslogik und eine schlanke
+  Control Plane für Provisionierung und Tenant-Verwaltung
 - Plattformverträge: **versionierte REST APIs**, OpenAPI und
-  CloudEvents-kompatible interne Events mit transaktionaler Outbox
-- Datenhaltung: **Managed PostgreSQL**, separate Tenant-Datenbanken und
-  migrationsfähige Control Plane
-- Medien: **S3-kompatibler Object Storage** mit tenantgebundenen Objekten und
-  kurzlebigen Zugriffstoken
+  CloudEvents-kompatible interne Events mit idempotenter Verarbeitung
+- Datenhaltung: **Azure Tables** je Tenant-Storage-Account und je Anwendung
+- Medien: **Azure Blob Storage** mit tenantgebundenen Objekten und kurzlebigen
+  Zugriffstoken
 - Authentifizierung: **Managed OIDC Provider** mit OAuth 2.0, MFA und Passkeys;
   tenantbezogene Memberships verbleiben in GreatFamilyPlace
-- Betrieb: **Docker**, verwaltete Container Runtime, verwaltete Datenbanken,
-  Background Workers sowie Redis nur bei nachgewiesenem Bedarf
+- Betrieb: **Serverless auf Azure ohne Docker und ohne Kubernetes**,
+  tenantbezogene Resource Groups und automatisierte Provisionierung
 - Beobachtbarkeit und Sicherheit: strukturierte Logdaten ohne sensible Inhalte,
   Correlation- und Tenant-IDs, Metrics, Traces, SAST, Dependency Scanning und
   automatisierte Policy-Tests
@@ -306,7 +321,7 @@ docs/
 
 Vor Erstellung der vollständigen Architekturdokumentation sind mindestens die
 zehn Entscheidungen aus Abschnitt 3 sowie der vorgeschlagene Stack zu
-priorisieren. Insbesondere müssen Identity Provider, Datenbanktopologie,
+priorisieren. Insbesondere müssen Identity Provider, Storage-Topologie,
 Datenresidenz, Kinderkonten und Löschkonzept fachlich beziehungsweise rechtlich
 geklärt werden.
 
