@@ -51,24 +51,24 @@ Nach Freigabe dieser Grundlage sind folgende Dokumente vorgesehen:
 
 ### Architektur
 
-- [`docs/architecture/overview.md`](docs/architecture/overview.md)
-- [`docs/architecture/multi-tenancy.md`](docs/architecture/multi-tenancy.md)
-- [`docs/architecture/identity-and-access.md`](docs/architecture/identity-and-access.md)
-- [`docs/architecture/application-platform.md`](docs/architecture/application-platform.md)
-- [`docs/architecture/data-model.md`](docs/architecture/data-model.md)
-- [`docs/architecture/security.md`](docs/architecture/security.md)
+- `docs/architecture/overview.md`
+- `docs/architecture/multi-tenancy.md`
+- `docs/architecture/identity-and-access.md`
+- `docs/architecture/application-platform.md`
+- `docs/architecture/data-model.md`
+- `docs/architecture/security.md`
 
 ### Applikationen
 
-- [`docs/applications/familytodos.md`](docs/applications/familytodos.md)
-- [`docs/applications/application-catalog.md`](docs/applications/application-catalog.md)
+- `docs/applications/familytodos.md`
+- `docs/applications/application-catalog.md`
 
 ### Planung
 
-- [`docs/planning/mvp.md`](docs/planning/mvp.md)
-- [`docs/planning/roadmap.md`](docs/planning/roadmap.md)
-- [`docs/planning/decisions.md`](docs/planning/decisions.md)
-- [`docs/planning/open-questions.md`](docs/planning/open-questions.md)
+- `docs/planning/mvp.md`
+- `docs/planning/roadmap.md`
+- `docs/planning/decisions.md`
+- `docs/planning/open-questions.md`
 
 Die darin aufgeführten Dateien werden erst nach Freigabe der Erstanalyse
 ausgearbeitet.
