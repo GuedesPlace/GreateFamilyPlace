@@ -70,6 +70,8 @@ erDiagram
     TENANT_MEMBERSHIP ||--o{ TODO_CONTAINER : besitzt
     TODO_CONTAINER ||--o{ TODO_CONTAINER_MEMBER : enthaelt
     TENANT_MEMBERSHIP ||--o{ TODO_CONTAINER_MEMBER : ist
+    TODO_CONTAINER ||--o{ TODO_BUCKET : enthaelt
+    TODO_BUCKET ||--o{ TODO_TASK : beinhaltet
     TODO_CONTAINER ||--o{ TODO_TASK : beinhaltet
     TODO_TASK ||--o{ TODO_TASK_ASSIGNEE : hat
     TENANT_MEMBERSHIP ||--o{ TODO_TASK_ASSIGNEE : ist
@@ -183,6 +185,7 @@ Jede dieser Entitäten:
 
 - `TodoContainer`
 - `TodoContainerMember`
+- `TodoBucket`
 - `TodoTask`
 - `TodoTaskAssignee`
 - `TodoComment`
@@ -198,6 +201,8 @@ Jede dieser Entitäten:
 ```mermaid
 erDiagram
     TODO_CONTAINER ||--o{ TODO_CONTAINER_MEMBER : enthaelt
+    TODO_CONTAINER ||--o{ TODO_BUCKET : enthaelt
+    TODO_BUCKET ||--o{ TODO_TASK : beinhaltet
     TODO_CONTAINER ||--o{ TODO_TASK : beinhaltet
     TODO_TASK ||--o{ TODO_TASK_ASSIGNEE : hat
     TODO_TASK ||--o{ TODO_COMMENT : hat
@@ -214,6 +219,24 @@ erDiagram
 
 - `Personal` (automatisch pro Familienmitglied)
 - `Shared` (durch berechtigte Nutzer erstellt)
+
+### Bucket-Modell
+
+**Bestätigt:** Jeder Container besitzt frei definierbare Buckets.
+
+Konzeptionelle Attribute von `TodoBucket`:
+
+- `bucketId`
+- `tenantId`
+- `containerId`
+- `name`
+- `sortOrder`
+- `status`
+- `createdAt`
+- `updatedAt`
+
+Jeder `TodoTask` referenziert genau einen Bucket desselben Containers.
+Bucket-Reihenfolge und Task-Position sind keine Berechtigungsinformation.
 
 ### Privatbereichsregeln für `Personal`
 
@@ -333,12 +356,13 @@ werden.
 
 1. `tenantId` von Kindentitäten muss mit der Elternentität übereinstimmen.
 2. `TodoTask.containerId` muss auf bestehenden Container zeigen.
-3. `TodoTaskAssignee` erfordert gültige Berechtigung.
-4. `Personal` Container erlaubt genau einen Owner.
-5. `Shared` Container erlaubt mindestens einen Owner.
-6. Gelöschte oder gesperrte Mitgliedschaften dürfen keine aktiven Schreibrechte
+3. `TodoTask.bucketId` muss auf einen Bucket desselben Containers zeigen.
+4. `TodoTaskAssignee` erfordert gültige Berechtigung.
+5. `Personal` Container erlaubt genau einen Owner.
+6. `Shared` Container erlaubt mindestens einen Owner.
+7. Gelöschte oder gesperrte Mitgliedschaften dürfen keine aktiven Schreibrechte
    besitzen.
-7. `ResourceGrant` darf nur für tenantlokale Principals erstellt werden.
+8. `ResourceGrant` darf nur für tenantlokale Principals erstellt werden.
 
 ## Audit- und Sicherheitsbezug
 

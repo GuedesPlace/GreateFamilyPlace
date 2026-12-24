@@ -39,6 +39,7 @@ FamilyTodos ermöglicht Familienmitgliedern:
 | Personal Container | Automatisch angelegter, besonders geschützter Container eines Mitglieds |
 | Shared Container | Gemeinsamer, eigentümergeführter Container |
 | Task | Eine Aufgabe innerhalb genau eines Containers |
+| Bucket | Frei definierbare Spalte beziehungsweise Workflow-Stufe innerhalb eines Containers |
 | Grant | Ressourcenbezogene Berechtigung für einen Container |
 | Assignee | Berechtigter Nutzer, dem eine Aufgabe zugewiesen ist |
 
@@ -48,6 +49,7 @@ FamilyTodos ermöglicht Familienmitgliedern:
 - Für jedes Familienmitglied wird ein persönlicher Container erstellt.
 - Gemeinsame Container können berechtigt erstellt und verwaltet werden.
 - Aufgaben können mehrere Assignees haben.
+- Aufgaben können in frei definierbaren Buckets eines Containers organisiert werden.
 - Containerberechtigungen gelten unabhängig.
 - Aufgabenvergabe darf Containerberechtigungen nicht umgehen.
 - Container-Hierarchien gehören nicht zum MVP.
@@ -57,7 +59,7 @@ FamilyTodos ermöglicht Familienmitgliedern:
 - verschachtelte Container
 - beliebige Projektmanagement-Funktionen
 - öffentliche Aufgaben- oder Containerlinks
-- kanban-, sprint- oder portfoliobasierte Projektverwaltung
+- Sprint-, Portfolio- oder resourcebasierte Projektverwaltung
 - direkte Tenant-Datenbankzugriffe von externen Anwendungen
 
 ## Architektur
@@ -157,6 +159,90 @@ Der Owner kann ausgewählte Tenant-Mitglieder einladen.
 
 Jede Mitgliedschaft gilt nur für genau einen Container.
 
+## Bucket-Modell
+
+**Bestätigt:** FamilyTodos enthält in der ersten Version ein
+Kanban-ähnliches Bucket-Modell innerhalb jedes Containers.
+
+Jeder Container besitzt eine eigene, frei definierbare Bucket-Liste.
+Beispiele sind Vorschläge und keine fest vorgegebenen Namen:
+
+- Zu erledigen
+- In Bearbeitung
+- Erledigt
+- Warteliste
+- Einkaufsplanung
+- Ferienvorbereitung
+
+Der Nutzer darf Buckets innerhalb eines Containers:
+
+- erstellen
+- umbenennen
+- sortieren
+- verschieben
+- löschen
+- als Workflow-Stufen verwenden
+
+Die Buckets sind Teil des Containers. Ihre Namen, Reihenfolge und Anzahl werden
+nicht über verschiedene Container oder Tenants hinweg vorausgesetzt.
+
+### Bucket-Datenmodell
+
+Konzeptionelle Attribute:
+
+- `bucketId`
+- `tenantId`
+- `containerId`
+- `name`
+- `description`
+- `sortOrder`
+- `color`
+- `createdAt`
+- `updatedAt`
+- `status`
+
+**Vorgeschlagen:**
+
+- Buckets sind keine zusätzlichen Berechtigungsbereiche.
+- Die Berechtigung ergibt sich weiterhin aus dem übergeordneten Container.
+- Ein Bucket darf keine Aufgaben außerhalb seines Containers enthalten.
+- Ein Task besitzt genau eine aktuelle `bucketId`.
+- Ein Task darf nicht ohne Bucket existieren; ein unbenannter Standard-Bucket
+  kann als technischer Eingangsbucket dienen.
+- Das Löschen eines Buckets erfordert eine Zielbestimmung für vorhandene Tasks
+  oder einen bestätigten Löschvorgang.
+- Die Bucket-Reihenfolge wird serverseitig validiert und gespeichert.
+
+### Bucket-Berechtigungen
+
+**Vorgeschlagen:**
+
+| Rolle | Buckets erstellen/ändern/löschen | Tasks verschieben |
+| --- | --- | --- |
+| Owner | Ja | Ja |
+| Administrator | Ja | Ja |
+| Member | Nein | Ja, wenn Aufgabenverwaltung erlaubt |
+| Reader | Nein | Nein |
+
+Das Verschieben einer Aufgabe ist keine Umgehung der Aufgabenberechtigung:
+Der Benutzer benötigt weiterhin eine gültige Aktion zum Bearbeiten des Tasks
+oder die ausdrückliche Berechtigung durch den Container.
+
+### Bucket und Aufgabenstatus
+
+Bucket und globaler Aufgabenstatus sind getrennt zu verstehen:
+
+- Der Bucket beschreibt die aktuelle Workflow-Gruppe.
+- Der Aufgabenstatus beschreibt den fachlichen Lebenszyklus.
+
+Das Verschieben eines Tasks in einen Bucket darf den Status nicht automatisch
+ändern, sofern dafür keine ausdrückliche Container-Regel konfiguriert wurde.
+Standardmäßig ist deshalb die Statusänderung unabhängig vom Bucket.
+
+**Vorgeschlagen:** Eine spätere Regel- oder Automatisierungsfunktion darf
+Buckettypen mit Statusänderungen verknüpfen. Diese Funktion gehört nicht zum
+MVP.
+
 ## Aufgabenmodell
 
 Konzeptionelle Attribute:
@@ -164,6 +250,7 @@ Konzeptionelle Attribute:
 - `taskId`
 - `tenantId`
 - `containerId`
+- `bucketId`
 - `title`
 - `description`
 - `status`
@@ -246,9 +333,28 @@ Eine gültige Task-ID ersetzt keine Berechtigungsprüfung.
 - Meine persönlichen Aufgaben
 - Von mir zugewiesene Aufgaben
 - Aufgaben nach Container
+- Aufgaben nach Bucket
+- Kanban-/Bucket-Ansicht je Container
 - Anstehende Aufgaben
 - Überfällige Aufgaben
 - Erledigte Aufgaben
+
+### Kanban-/Bucket-Ansicht
+
+Die kanban-ähnliche Ansicht zeigt innerhalb eines Containers die konfigurierten
+Buckets in ihrer gespeicherten Reihenfolge. Jeder Bucket enthält ausschließlich
+Tasks, auf die der Benutzer eine gültige Leseberechtigung besitzt.
+
+Die Ansicht darf keine privaten Tasks oder Tasks aus nicht berechtigten
+Containern laden. Beim Verschieben eines Tasks prüft die API:
+
+1. Berechtigung zum Bearbeiten des Tasks
+2. Zugehörigkeit von Source- und Ziel-Bucket zum selben Container
+3. Gültigkeit des Ziel-Buckets
+4. Optimistic Concurrency zur Vermeidung verlorener Updates
+
+Die Reihenfolge der Tasks innerhalb eines Buckets wird über eine
+eindeutige Positions-/Sortierreihenfolge verwaltet.
 
 ### Meine Aufgaben
 
@@ -263,6 +369,7 @@ aus Filtern ableiten.
 **Vorgeschlagen:**
 
 - Containeransicht: Partitionierung nach Container.
+- Bucket-Ansicht: Bucket-Zugehörigkeit und Sortierposition als Teil der Container-Projektion.
 - Meine Aufgaben: separate, autorisierte Zuweisungsprojektion nach Mitglied.
 - Überfällig/Anstehend: sekundäre, denormalisierte Projektion nach Assignee und
   Due Date.
@@ -343,6 +450,8 @@ Die Einladung erzeugt keine vollständigen Rechte im Tenant.
 Auditierbare Aktivitäten:
 
 - Container erstellt/geändert
+- Bucket erstellt/umbenannt/verschoben/gelöscht
+- Task in einen anderen Bucket verschoben
 - Mitglied eingeladen/hinzugefügt/entfernt
 - Rolle geändert
 - Task erstellt/zugewiesen/geändert/erledigt/archiviert
@@ -385,6 +494,12 @@ Aktivitäten dürfen keine unnötigen persönlichen Inhalte duplizieren.
 - [ ] Admins können Personal Container nicht regulär sehen oder bearbeiten.
 - [ ] Personal Container kann nicht geteilt oder umgewandelt werden.
 - [ ] Shared Container kann mit Owner/Admin/Member/Reader verwaltet werden.
+- [ ] Jeder Container besitzt frei definierbare Buckets.
+- [ ] Owner und Administrator können Buckets erstellen, umbenennen, sortieren und löschen.
+- [ ] Members können Tasks nur innerhalb gültiger Editierberechtigungen verschieben.
+- [ ] Eine Kanban-/Bucket-Ansicht zeigt ausschließlich berechtigte Tasks.
+- [ ] Ein Task gehört zu genau einem Bucket innerhalb seines Containers.
+- [ ] Das Verschieben eines Tasks ändert den Taskstatus nur über eine explizite Regel.
 - [ ] Alle Tasks gehören genau einem Container.
 - [ ] Task-Zuweisung erfordert gültige Containerberechtigung oder Einladung.
 - [ ] Ansichten zeigen nur berechtigte Tasks.
@@ -395,13 +510,14 @@ Aktivitäten dürfen keine unnötigen persönlichen Inhalte duplizieren.
 ## Offene Entscheidungen
 
 1. Endgültige Azure-Table-Partitionierung nach realen Query-Profilen.
-2. Erlaubte Task- und Attachment-Größen.
-3. Detaillierte Status-Übergänge.
-4. Verhalten beim Verlassen eines Shared Containers.
-5. Reminder-Kanal und Zustellgrenzen.
-6. Lösch- und Retentionfristen für Tasks und Anhänge.
-7. Serverseitige Malware-Scanning-Lösung.
-8. Support-Ausnahmeprozess für persönliche Container.
+2. Standard-Bucket je Container und Verhalten beim Löschen eines Buckets.
+3. Erlaubte Task- und Attachment-Größen.
+4. Detaillierte Status-Übergänge.
+5. Verhalten beim Verlassen eines Shared Containers.
+6. Reminder-Kanal und Zustellgrenzen.
+7. Lösch- und Retentionfristen für Tasks und Anhänge.
+8. Serverseitige Malware-Scanning-Lösung.
+9. Support-Ausnahmeprozess für persönliche Container.
 
 ## Abgrenzung
 
