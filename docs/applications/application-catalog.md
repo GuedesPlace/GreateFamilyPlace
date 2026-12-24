@@ -63,6 +63,7 @@ Statuskennzeichnung:
 - FamilyFinances
 - FamilyArchive
 - FamilyPolls
+- FamilyPasswords
 
 ### Überblick geplante Anwendungen
 
@@ -77,6 +78,8 @@ Statuskennzeichnung:
 | FamilyFinances | Familienbezogene Finanzthemen | hochsensitive Finanzdaten | sehr hohe Sicherheits- und Auditpflicht |
 | FamilyArchive | Langzeitarchiv | Unveränderbarkeit und Aufbewahrung | Governance- und Compliance-lastig |
 | FamilyPolls | Abstimmungen innerhalb der Familie | Manipulationsschutz, Nachvollziehbarkeit | Integritätsfokus |
+| FamilyPasswords | Passwörter die innerhalb der Familie geteitl werden | NeedToKnow, Admin hidden | Integritätsfokus |
+
 
 ## Anwendungstypen
 
@@ -168,6 +171,7 @@ Die finale Klassifikation erfolgt pro Entität in der jeweiligen Spezifikation.
 - FamilyPolls
 - FamilyRecipes
 - FamilyDocuments
+- FamilyPasswords
 
 ### Phase 3 (sensible und komplexe Domänen)
 
