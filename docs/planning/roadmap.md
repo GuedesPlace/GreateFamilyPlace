@@ -236,7 +236,7 @@ Die Reihenfolge ist an gemeinsame Plattformfähigkeiten gebunden:
 
 ### Exit-Gate
 
-- Ressourcengranits werden für Termine geprüft
+- Resource Grants werden für Termine geprüft
 - Einladungsannahme benötigt keine fremden Tenantrechte
 - Ereignisse erzeugen korrekte Referenz-Events
 
